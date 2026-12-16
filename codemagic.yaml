@@ -12,6 +12,7 @@ workflows:
       vars:
         SPRING_TRIALS_BUNDLE_ID: se.springtrials.game
         APP_VERSION: '1.0'
+        APP_STORE_APPLE_ID: '6829510611'
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
       node: 20.19.0
@@ -25,11 +26,15 @@ workflows:
           npm run build
           npx cap add ios
           npx cap sync ios
+          node tools/ios/install-icon.cjs
       - name: Configure iPhone and version
         script: |
           cd ios/App
           agvtool new-marketing-version "$APP_VERSION"
-          agvtool new-version -all "$BUILD_NUMBER"
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          case "$LATEST_BUILD" in ""|*[!0-9]*) echo "Could not verify latest TestFlight build number"; exit 1 ;; esac
+          if [ "$LATEST_BUILD" -lt 3 ]; then echo "Latest TestFlight build must be at least 3"; exit 1; fi
+          agvtool new-version -all "$((LATEST_BUILD + 1))"
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' App.xcodeproj/project.pbxproj
           sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2"/TARGETED_DEVICE_FAMILY = 1/g' App.xcodeproj/project.pbxproj
       - name: Install CocoaPods
@@ -47,5 +52,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         submit_to_app_store: false
