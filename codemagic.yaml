@@ -38,7 +38,31 @@ workflows:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' App.xcodeproj/project.pbxproj
           sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2"/TARGETED_DEVICE_FAMILY = 1/g' App.xcodeproj/project.pbxproj
       - name: Install CocoaPods
-        script: cd ios/App && pod install
+        script: |
+          cd ios/App
+          python3 <<'PYTHON'
+          from pathlib import Path
+          import re
+          path = Path('Podfile')
+          spec = path.read_text()
+          platform = r"""(?m)^platform :ios, ['"]13\.0['"]$"""
+          hook = "  assertDeploymentTarget(installer)\n"
+          if len(re.findall(platform, spec)) != 1 or spec.count(hook) != 1:
+              raise SystemExit('Unexpected Capacitor Podfile; cannot verify iOS 15 minimum')
+          spec = re.sub(platform, "platform :ios, '15.0'", spec)
+          spec = spec.replace(hook, hook + """  installer.pods_project.targets.each do |target|
+              target.build_configurations.each do |config|
+                key = 'IPHONEOS_DEPLOYMENT_TARGET'
+                current = config.build_settings[key].to_f
+                config.build_settings[key] = '15.0' if current < 15.0
+              end
+            end
+          """, 1)
+          path.write_text(spec)
+          print('Using iOS 15.0 minimum for app and CocoaPods')
+          PYTHON
+          ruby -c Podfile
+          pod install
       - name: Set up signing
         script: |
           xcode-project use-profiles
