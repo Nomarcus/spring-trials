@@ -27,6 +27,8 @@ workflows:
           npx cap add ios
           npx cap sync ios
           node tools/ios/install-icon.cjs
+          python3 tools/ios/install-scene.py
+          plutil -lint ios/App/App/Info.plist
       - name: Configure iPhone and version
         script: |
           cd ios/App
