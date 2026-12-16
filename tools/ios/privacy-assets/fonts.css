@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('fonts/lilita.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Nunito;
+  src: url('fonts/nunito.ttf') format('truetype');
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+#ios-privacy { margin: 0.75rem 0; }
+#ios-privacy summary { cursor: pointer; font-weight: 800; text-decoration: underline; }
